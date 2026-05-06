@@ -1,0 +1,19 @@
+{
+  "name": "my-portfolio-web",
+  "version": "1.0.0",
+  "description": "Personal portfolio website built with the MERN stack",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "server": "nodemon server/server.js",
+    "client": "npm start --prefix client",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "install-all": "npm install && npm install --prefix client && npm install --prefix server"
+  },
+  "keywords": ["portfolio", "mern", "react", "nodejs", "mongodb"],
+  "author": "lahirudeshan01",
+  "license": "MIT",
+  "dependencies": {
+    "concurrently": "^8.2.0"
+  }
+}
