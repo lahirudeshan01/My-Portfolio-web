@@ -11,6 +11,38 @@ const C = {
   card:    '#F2F2F7',
 };
 
+/* ─── Active Section Hook ────────────────────────────────── */
+function useActiveSection(ids) {
+  const [active, setActive] = useState('');
+
+  useEffect(() => {
+    const visible = new Set();
+
+    const observers = ids.map((id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const obs = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            visible.add(id);
+          } else {
+            visible.delete(id);
+          }
+          // pick the first matching id that is visible, or '' if none
+          const next = ids.find((i) => visible.has(i)) ?? '';
+          setActive(next);
+        },
+        { threshold: 0.3 }
+      );
+      obs.observe(el);
+      return obs;
+    });
+    return () => observers.forEach((o) => o && o.disconnect());
+  }, []);
+
+  return active;
+}
+
 /* ─── Scroll Reveal Hook ──────────────────────────────────── */
 function useScrollReveal(options = {}) {
   const ref = useRef(null);
@@ -38,6 +70,7 @@ function useScrollReveal(options = {}) {
    ════════════════════════════════════════════════════════════ */
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const activeSection = useActiveSection(['work', 'about', 'contact']);
 
   return (
     <nav
@@ -72,28 +105,31 @@ function Navbar() {
           textDecoration: 'none',
         }}
       >
-        LDG
+        LAHIRU DESHAN
       </a>
 
       {/* ── Desktop Links + Badge ── */}
       <div className="nav-desktop">
-        {['Work', 'About', 'Contact'].map((item) => (
-          <a
-            key={item}
-            href={`#${item.toLowerCase()}`}
-            className="nav-link"
-            style={{
-              color: C.muted,
-              textDecoration: 'none',
-              fontSize: 14,
-              fontWeight: 400,
-              letterSpacing: '0.02em',
-              transition: 'color 0.3s ease',
-            }}
-          >
-            {item}
-          </a>
-        ))}
+        {['About', 'Work', 'Contact'].map((item) => {
+          const isActive = activeSection === item.toLowerCase();
+          return (
+            <a
+              key={item}
+              href={`#${item.toLowerCase()}`}
+              className={`nav-link${isActive ? ' nav-link-active' : ''}`}
+              style={{
+                color: isActive ? C.accent : C.muted,
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: isActive ? 500 : 400,
+                letterSpacing: '0.02em',
+                transition: 'color 0.3s ease, font-weight 0.2s ease',
+              }}
+            >
+              {item}
+            </a>
+          );
+        })}
 
         {/* Availability badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -181,24 +217,27 @@ function Navbar() {
           gap: 20,
         }}
       >
-        {['Work', 'About', 'Contact'].map((item) => (
-          <a
-            key={item}
-            href={`#${item.toLowerCase()}`}
-            className="nav-link"
-            onClick={() => setMenuOpen(false)}
-            style={{
-              color: C.muted,
-              textDecoration: 'none',
-              fontSize: 18,
-              fontWeight: 400,
-              letterSpacing: '0.02em',
-              transition: 'color 0.3s ease',
-            }}
-          >
-            {item}
-          </a>
-        ))}
+        {['About', 'Work', 'Contact'].map((item) => {
+          const isActive = activeSection === item.toLowerCase();
+          return (
+            <a
+              key={item}
+              href={`#${item.toLowerCase()}`}
+              className={`nav-link${isActive ? ' nav-link-active' : ''}`}
+              onClick={() => setMenuOpen(false)}
+              style={{
+                color: isActive ? C.accent : C.muted,
+                textDecoration: 'none',
+                fontSize: 18,
+                fontWeight: isActive ? 500 : 400,
+                letterSpacing: '0.02em',
+                transition: 'color 0.3s ease',
+              }}
+            >
+              {item}
+            </a>
+          );
+        })}
         <div
           style={{
             display: 'flex',
@@ -379,60 +418,6 @@ function Hero({ mounted }) {
           >
             Download CV
           </a>
-        </div>
-      </div>
-
-      {/* ── Scroll Down Indicator ── */}
-      <div
-        aria-label="Scroll down"
-        style={{
-          position: 'absolute',
-          bottom: 40,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 8,
-          opacity: 0.5,
-          animation: 'scrollBobIn 1.2s cubic-bezier(0.16,1,0.3,1) 2.4s both',
-        }}
-      >
-        <span
-          style={{
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: C.muted,
-            fontWeight: 500,
-          }}
-        >
-          Scroll
-        </span>
-        {/* Pill track + bouncing dot */}
-        <div
-          style={{
-            width: 22,
-            height: 36,
-            borderRadius: 11,
-            border: `1.5px solid ${C.muted}`,
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              top: 5,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              width: 4,
-              height: 4,
-              borderRadius: '50%',
-              backgroundColor: C.muted,
-              animation: 'scrollDot 1.6s cubic-bezier(0.45,0,0.55,1) infinite',
-            }}
-          />
         </div>
       </div>
     </section>
@@ -694,7 +679,7 @@ function About() {
         >
           <img
             src="/profile.png"
-            alt="Lahiru Deshan Gamage"
+            alt="Lahiru Deshan"
             style={{
               width: '100%',
               height: '100%',
@@ -763,7 +748,65 @@ function About() {
    ════════════════════════════════════════════════════════════ */
 function FeaturedProject() {
   const [labelRef, labelVisible] = useScrollReveal();
-  const [cardRef, cardVisible] = useScrollReveal();
+  const [projectsRef, projectsVisible] = useScrollReveal();
+
+  const projects = [
+    {
+      title: 'MediCare',
+      subtitle: 'AI Enabled Smart Healthcare Platform',
+      role: 'Team Lead',
+      points: [
+        'Led a 4-member team to develop a microservices-based telemedicine platform.',
+        'Developed the frontend, authentication, user management, and role-based access control.',
+        'Integrated a Google AI-powered symptom checker to generate preliminary health recommendations.',
+      ],
+      tech: ['Microservices Architecture', 'Docker', 'RabbitMQ', 'React.js', 'RESTful APIs', 'JWT Authentication', 'Google AI API', 'MongoDB', 'Node.js', 'Express.js'],
+      links: [
+        { label: 'GitHub', href: 'https://github.com/lahirudeshan01/MediCare-Healthcare-Platform' },
+      ],
+    },
+    {
+      title: 'Share Plate',
+      subtitle: 'Food Redistribution & Shelter Coordination Platform',
+      role: 'Team Lead',
+      points: [
+        'Led development of a deployed full-stack application and implemented secure authentication, user management, JWT-based authorization, and role-based access control for multiple user roles.',
+      ],
+      tech: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'JWT', 'REST APIs', 'Vercel', 'Render'],
+      links: [
+        { label: 'Live Demo', href: 'https://shareplate-theta.vercel.app/' },
+        { label: 'GitHub', href: 'https://github.com/lahirudeshan01/SharePlate' },
+      ],
+    },
+    {
+      title: 'FindAI',
+      subtitle: 'Mobile App UI/UX Design',
+      role: 'UI/UX Designer',
+      points: [
+        'Designed end-to-end UI for an AI tool discovery platform focused on reducing decision friction for users exploring 10,000+ AI tools.',
+        'Structured the onboarding and dashboard around progressive disclosure, trust-building authentication, and personalized recommendations.',
+        'Maintained visual consistency across 20+ screens using a unified design system and clear typography hierarchy.',
+      ],
+      tech: ['Figma', 'UI Design', 'UX Research', 'Design System', 'Mobile App'],
+      links: [
+        { label: 'Figma', href: 'https://www.figma.com/design/KjgplEEtsICho2See9n8Xg/MAD_Lab_Test?node-id=0-1&t=CKpygQs0afobShs3-1' },
+      ],
+    },
+    {
+      title: 'CropWise',
+      subtitle: 'Smart Rice Cultivation Management Platform',
+      role: 'Team Lead',
+      points: [
+        'Led the development of a full-stack smart agriculture platform designed to help Sri Lankan rice farmers digitize farm operations and improve productivity.',
+        'Coordinated team development and contributed to the Farm & Crop Management module.',
+        'Implemented real-time soil moisture monitoring, harvest prediction, and crop timeline tracking using Arduino Cloud and REST APIs.',
+      ],
+      tech: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'Arduino Cloud', 'REST APIs'],
+      links: [
+        { label: 'GitHub', href: 'https://github.com/lahirudeshan01/CropWise' },
+      ],
+    },
+  ];
 
   return (
     <section
@@ -774,7 +817,6 @@ function FeaturedProject() {
         margin: '0 auto',
       }}
     >
-      {/* Section label */}
       <p
         ref={labelRef}
         className={`reveal${labelVisible ? ' visible' : ''}`}
@@ -790,184 +832,51 @@ function FeaturedProject() {
         Featured Work
       </p>
 
-      {/* Card */}
-      <div
-        ref={cardRef}
-        className="project-card"
-        style={{
-          backgroundColor: C.card,
-          borderRadius: 24,
-          padding: 'clamp(32px, 4vw, 56px)',
-          display: 'flex',
-          gap: 'clamp(28px, 4vw, 64px)',
-          alignItems: 'center',
-          transition: 'transform 0.4s ease',
-          cursor: 'default',
-        }}
-      >
-        {/* Left: Project Info */}
-        <div style={{ flex: '1 1 0', minWidth: 0 }}>
-          <p
-            className={`reveal${cardVisible ? ' visible' : ''}`}
+      <div ref={projectsRef} className={`project-list${projectsVisible ? ' visible' : ''}`}>
+        {projects.map((project, index) => (
+          <article
+            key={project.title}
+            className={`project-item reveal-scale${projectsVisible ? ' visible' : ''}`}
             style={{
-              fontSize: 11,
-              letterSpacing: '0.16em',
-              color: C.muted,
-              textTransform: 'uppercase',
-              marginBottom: 16,
-              fontWeight: 500,
-              transitionDelay: '0ms',
+              transitionDelay: `${index * 100}ms`,
             }}
           >
-            Case Study &mdash; 2025
-          </p>
-          <h3
-            className={`reveal${cardVisible ? ' visible' : ''}`}
-            style={{
-              fontSize: 'clamp(26px, 3.5vw, 40px)',
-              fontWeight: 600,
-              color: C.text,
-              lineHeight: 1.12,
-              letterSpacing: '-0.025em',
-              marginBottom: 16,
-              transitionDelay: '80ms',
-            }}
-          >
-            UI / UX Design System
-          </h3>
-          <p
-            className={`reveal${cardVisible ? ' visible' : ''}`}
-            style={{
-              fontSize: 16,
-              fontWeight: 400,
-              color: C.muted,
-              lineHeight: 1.74,
-              marginBottom: 28,
-              maxWidth: 420,
-              transitionDelay: '160ms',
-            }}
-          >
-            A comprehensive design system and component library built for
-            scale — ensuring visual consistency across every touchpoint of a
-            product.
-          </p>
+            <div className="project-item-header">
+              <span className="project-badge">Project</span>
+              <h3>{project.title}</h3>
+              <p className="project-subtitle">{project.subtitle}</p>
+              {project.role && <p className="project-role">{project.role}</p>}
+            </div>
 
-          {/* Tech tags */}
-          <div
-            style={{
-              display: 'flex',
-              gap: 8,
-              flexWrap: 'wrap',
-              marginBottom: 32,
-            }}
-          >
-            {['React', 'Figma', 'CSS Modules'].map((tag, i) => (
-              <span
-                key={tag}
-                className={`reveal${cardVisible ? ' visible' : ''}`}
-                style={{
-                  padding: '5px 14px',
-                  borderRadius: 980,
-                  border: '1px solid rgba(0,0,0,0.16)',
-                  color: C.muted,
-                  fontSize: 12,
-                  fontWeight: 400,
-                  letterSpacing: '0.04em',
-                  whiteSpace: 'nowrap',
-                  transitionDelay: `${240 + i * 50}ms`,
-                }}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
+            <ul className="project-points">
+              {project.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
 
-          <div
-            className={`reveal${cardVisible ? ' visible' : ''}`}
-            style={{ transitionDelay: '390ms', display: 'inline-block' }}
-          >
-            <a
-              href="#"
-              className="case-study-link"
-              style={{
-                color: C.accent,
-                textDecoration: 'none',
-                fontSize: 15,
-                fontWeight: 400,
-                letterSpacing: '0.01em',
-                transition: 'opacity 0.3s ease',
-              }}
-            >
-              View Case Study &rarr;
-            </a>
-          </div>
-        </div>
+            <div className="project-techs">
+              {project.tech.map((tag) => (
+                <span key={`${project.title}-${tag}`} className="project-tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
 
-        {/* Right: Mockup Placeholder (CSS shapes, no image) */}
-        <div
-          className={`project-mockup reveal-scale${cardVisible ? ' visible' : ''}`}
-          style={{
-            flexShrink: 0,
-            width: 'clamp(140px, 26vw, 300px)',
-            aspectRatio: '16 / 10',
-            borderRadius: 18,
-            background:
-              'linear-gradient(145deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.03) 100%)',
-            border: '1px solid rgba(0,0,0,0.10)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            padding: 20,
-            transitionDelay: '150ms',
-          }}
-        >
-          {/* Skeleton UI lines */}
-          <div
-            style={{
-              width: '80%',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            <div
-              style={{
-                height: 5,
-                borderRadius: 3,
-                background: 'rgba(0,0,0,0.12)',
-                width: '58%',
-              }}
-            />
-            <div
-              style={{
-                height: 5,
-                borderRadius: 3,
-                background: 'rgba(0,0,0,0.08)',
-                width: '88%',
-              }}
-            />
-            <div
-              style={{
-                height: 5,
-                borderRadius: 3,
-                background: 'rgba(0,0,0,0.06)',
-                width: '72%',
-              }}
-            />
-          </div>
-          {/* Skeleton block */}
-          <div
-            style={{
-              marginTop: 6,
-              width: '80%',
-              height: '40%',
-              borderRadius: 8,
-              background: 'rgba(0,0,0,0.06)',
-            }}
-          />
-        </div>
+            <div className="project-links">
+              {project.links.map((link) => (
+                <a
+                  key={`${project.title}-${link.label}`}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="project-link"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -1177,7 +1086,7 @@ function Footer() {
           letterSpacing: '0.04em',
         }}
       >
-        &copy; 2026 Lahiru Deshan Gamage. All rights reserved.
+        &copy; 2026 Lahiru Deshan. All rights reserved.
       </p>
     </footer>
   );
